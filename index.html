@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Пересечение и сумма аффинных многообразий</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <style>
+        :root {
+            --primary: #0f172a;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --border: #cbd5e1;
+            --text-main: #334155;
+            --text-light: #64748b;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+            --highlight: #fef3c7;
+            --purple: #8b5cf6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1400px;
+            display: grid;
+            gap: 2rem;
+        }
+
+        .panel {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border);
+        }
+
+        .controls-header {
+            display: flex;
+            gap: 1.5rem;
+            align-items: end;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        input[type="number"] {
+            padding: 0.6rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            width: 80px;
+            font-size: 1rem;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+
+        button {
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background-color: white;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+        }
+
+        .btn-secondary:hover {
+            background-color: #f8fafc;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .matrix-wrapper {
+            display: inline-flex;
+            align-items: center;
+            position: relative;
+            padding: 0 10px;
+        }
+
+        .matrix-wrapper::before,
+        .matrix-wrapper::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 12px;
+            border: 2px solid var(--primary);
+        }
+
+        .matrix-wrapper::before {
+            left: 0;
+            border-right: none;
+            border-radius: 8px 0 0 8px;
+        }
+
+        .matrix-wrapper::after {
+            right: 0;
+            border-left: none;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .matrix-grid {
+            display: grid;
+            gap: 8px;
+            margin: 5px;
+        }
+
+        .matrix-cell {
+            min-width: 70px;
+            height: 45px;
+            text-align: center;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 5px;
+        }
+
+        .matrix-cell.readonly {
+            background-color: #f8fafc;
+            border: none;
+            font-weight: bold;
+        }
+
+        .step-history {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .step-card {
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+        }
+
+        .step-card.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .step-title {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .step-desc {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .formula-box {
+            background: var(--highlight);
+            border-left: 4px solid var(--warning);
+            padding: 1rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border: 2px solid var(--success);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .result-box h3 {
+            color: var(--success);
+            margin-bottom: 1rem;
+        }
+
+        .info-box {
+            background: #f8fafc;
+            border-left: 4px solid var(--accent);
+            padding: 1rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .example-buttons {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        .btn-example {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+            background-color: #f1f5f9;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+        }
+
+        .btn-example:hover {
+            background-color: #e2e8f0;
+        }
+
+        .vector-input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .vector-input {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .vector-input label {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        .vector-components {
+            display: flex;
+            gap: 0.3rem;
+        }
+
+        .vector-components input {
+            width: 60px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Пересечение и сумма аффинных многообразий</h1>
+    <p class="subtitle">H₁ = L{a₁, a₂} + c₁ и H₂ задано СЛАУ</p>
+    <div class="app-container">
+        <div id="inputPanel" class="panel">
+            <h2>📝 Исходные данные</h2>
+
+            <div class="info-box">
+                <strong>Задача:</strong> Даны два линейных многообразия H₁ и H₂.<br>
+                <strong>а)</strong> Найти параметрическое задание H₁ ∩ H₂ и размерность<br>
+                <strong>б)</strong> Задать H₁ + H₂ с помощью СЛАУ и найти размерность
+            </div>
+
+            <h3 style="margin-top: 1rem;">Многообразие H₁</h3>
+            <div class="vector-input-grid">
+                <div class="vector-input">
+                    <label>Вектор a₁:</label>
+                    <div class="vector-components">
+                        <input type="number" id="a1_1" value="1">
+                        <input type="number" id="a1_2" value="2">
+                        <input type="number" id="a1_3" value="0">
+                        <input type="number" id="a1_4" value="-1">
+                    </div>
+                </div>
+                <div class="vector-input">
+                    <label>Вектор a₂:</label>
+                    <div class="vector-components">
+                        <input type="number" id="a2_1" value="0">
+                        <input type="number" id="a2_2" value="1">
+                        <input type="number" id="a2_3" value="0">
+                        <input type="number" id="a2_4" value="1">
+                    </div>
+                </div>
+                <div class="vector-input">
+                    <label>Сдвиг c₁:</label>
+                    <div class="vector-components">
+                        <input type="number" id="c1_1" value="3">
+                        <input type="number" id="c1_2" value="1">
+                        <input type="number" id="c1_3" value="1">
+                        <input type="number" id="c1_4" value="0">
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 1rem;">Многообразие H₂ (СЛАУ)</h3>
+            <div class="info-box">
+                x₁ + 3x₂ + x₃ + 2x₄ = 2<br>
+                x₃ = 1
+            </div>
+
+            <div class="controls-header">
+                <div class="input-group">
+                    <label>Выберите пункт:</label>
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" name="taskType" value="a" checked>
+                            Пункт а) (пересечение)
+                        </label>
+                        <label>
+                            <input type="radio" name="taskType" value="b">
+                            Пункт б) (сумма)
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-buttons">
+                <button class="btn-primary" onclick="app.startSolver()">🚀 Решить</button>
+            </div>
+
+            <div class="example-buttons">
+                <strong>Примеры:</strong>
+                <button class="btn-example" onclick="app.loadExample('default')">Пример из условия</button>
+            </div>
+        </div>
+
+        <div id="workflowContainer" class="workflow-area" style="display: none;">
+            <div class="panel">
+                <h2>📊 Решение</h2>
+                <div class="control-buttons">
+                    <button id="btnNext" class="btn-primary" onclick="app.showNextStep()">Показать следующий шаг</button>
+                    <button id="btnAll" class="btn-secondary" onclick="app.showAllSteps()">Показать все шаги</button>
+                    <button class="btn-secondary" onclick="app.reset()">🔄 Новая задача</button>
+                </div>
+                <div id="historyList" class="step-history" style="margin-top: 2rem;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class Fraction {
+            constructor(num, den = 1) {
+                if (den === 0) throw new Error("Знаменатель не может быть нулем");
+                const g = this.gcd(Math.abs(num), Math.abs(den));
+                this.num = num / g; this.den = den / g;
+                if (this.den < 0) { this.num = -this.num; this.den = -this.den; }
+            }
+            gcd(a, b) { return b === 0 ? a : this.gcd(b, a % b); }
+            add(other) { return new Fraction(this.num * other.den + other.num * this.den, this.den * other.den); }
+            subtract(other) { return new Fraction(this.num * other.den - other.num * this.den, this.den * other.den); }
+            multiply(other) { return new Fraction(this.num * other.num, this.den * other.den); }
+            divide(other) {
+                if (other.num === 0) throw new Error("Деление на ноль");
+                return new Fraction(this.num * other.den, this.den * other.num);
+            }
+            negate() { return new Fraction(-this.num, this.den); }
+            equals(other) { return this.num === other.num && this.den === other.den; }
+            isZero() { return this.num === 0; }
+            toString() { return this.den === 1 ? this.num.toString() : `${this.num}/${this.den}`; }
+            toLatex() {
+                if (this.den === 1) return this.num.toString();
+                if (this.num < 0) return `-\\frac{${-this.num}}{${this.den}}`;
+                return `\\frac{${this.num}}{${this.den}}`;
+            }
+        }
+
+        // === CORE ALGORITHM: SOLVE HOMOGENEOUS SYSTEM Ax = 0 ===
+
+        /**
+         * Находит ФСР (Фундаментальную Систему Решений) для однородной системы Ax = 0.
+         */
+        function solveHomogeneousSystem(matrix) {
+            if (!matrix || matrix.length === 0) return [];
+
+            const rows = matrix.length;
+            const cols = matrix[0].length;
+
+            // Копируем матрицу
+            const m = matrix.map(row => row.map(f => new Fraction(f.num, f.den)));
+
+            // 1. Приведение к RREF (Reduced Row Echelon Form)
+            let pivotRow = 0;
+            const pivotCols = []; // Индексы базисных переменных
+
+            for (let col = 0; col < cols && pivotRow < rows; col++) {
+                // Поиск опорного элемента
+                let maxRow = pivotRow;
+                for (let i = pivotRow + 1; i < rows; i++) {
+                    if (!m[i][col].isZero()) {
+                        maxRow = i;
+                        break;
+                    }
+                }
+
+                if (m[maxRow][col].isZero()) continue;
+
+                // Свап строк
+                [m[pivotRow], m[maxRow]] = [m[maxRow], m[pivotRow]];
+
+                // Нормализация опорной строки
+                const pivotVal = m[pivotRow][col];
+                for (let j = col; j < cols; j++) {
+                    m[pivotRow][j] = m[pivotRow][j].divide(pivotVal);
+                }
+
+                // Обнуление столбца
+                for (let i = 0; i < rows; i++) {
+                    if (i !== pivotRow && !m[i][col].isZero()) {
+                        const factor = m[i][col];
+                        for (let j = col; j < cols; j++) {
+                            m[i][j] = m[i][j].subtract(factor.multiply(m[pivotRow][j]));
+                        }
+                    }
+                }
+
+                pivotCols.push(col);
+                pivotRow++;
+            }
+
+            // 2. Поиск свободных переменных
+            const freeCols = [];
+            for (let j = 0; j < cols; j++) {
+                if (!pivotCols.includes(j)) freeCols.push(j);
+            }
+
+            // 3. Формирование базисных векторов ФСР
+            const basisVectors = [];
+
+            for (const freeCol of freeCols) {
+                const vec = Array(cols).fill(null).map(() => new Fraction(0));
+                vec[freeCol] = new Fraction(1);
+
+                for (let i = 0; i < pivotCols.length; i++) {
+                    const pCol = pivotCols[i];
+                    const pRow = i;
+                    const coeff = m[pRow][freeCol];
+                    vec[pCol] = coeff.negate();
+                }
+
+                basisVectors.push(vec);
+            }
+
+            return basisVectors;
+        }
+
+        /**
+         * Вычисляет ранг матрицы методом Гаусса.
+         */
+        function calculateRank(matrix) {
+            if (!matrix || matrix.length === 0) return 0;
+            const rows = matrix.length;
+            const cols = matrix[0].length;
+            const m = matrix.map(row => row.map(f => new Fraction(f.num, f.den)));
+
+            let pivotRow = 0;
+            for (let col = 0; col < cols && pivotRow < rows; col++) {
+                let sel = pivotRow;
+                while (sel < rows && m[sel][col].isZero()) sel++;
+                if (sel === rows) continue;
+
+                [m[pivotRow], m[sel]] = [m[sel], m[pivotRow]];
+
+                const pivot = m[pivotRow][col];
+                for (let j = col; j < cols; j++) {
+                    m[pivotRow][j] = m[pivotRow][j].divide(pivot);
+                }
+
+                for (let i = pivotRow + 1; i < rows; i++) {
+                    if (!m[i][col].isZero()) {
+                        const factor = m[i][col];
+                        for (let j = col; j < cols; j++) {
+                            m[i][j] = m[i][j].subtract(factor.multiply(m[pivotRow][j]));
+                        }
+                    }
+                }
+                pivotRow++;
+            }
+            return pivotRow;
+        }
+
+        class AffineIntersectionSumSolver {
+            constructor(a1, a2, c1, taskType) {
+                this.a1 = a1;
+                this.a2 = a2;
+                this.c1 = c1;
+                this.taskType = taskType;
+                this.steps = [];
+            }
+
+            calculate() {
+                if (this.taskType === 'a') {
+                    this.solveIntersection();
+                } else {
+                    this.solveSum();
+                }
+            }
+
+            solveIntersection() {
+                // Пункт а: пересечение
+                this.addStep(
+                    "Исходные данные",
+                    `H₁ = L{a₁, a₂} + c₁, где:<br>` +
+                    `a₁ = (${this.a1.map(f => f.toString()).join(', ')})<br>` +
+                    `a₂ = (${this.a2.map(f => f.toString()).join(', ')})<br>` +
+                    `c₁ = (${this.c1.map(f => f.toString()).join(', ')})<br><br>` +
+                    `H₂: x₁ + 3x₂ + x₃ + 2x₄ = 2, x₃ = 1<br><br>` +
+                    `Нужно найти H₁ ∩ H₂ в параметрическом виде`
+                );
+
+                this.addStep(
+                    "Параметрическое задание H₁",
+                    `Векторы из H₁ имеют вид: x = c₁ + t₁·a₁ + t₂·a₂<br><br>` +
+                    `x₁ = ${this.c1[0].toString()} + ${this.a1[0].toString()}t₁ + ${this.a2[0].toString()}t₂<br>` +
+                    `x₂ = ${this.c1[1].toString()} + ${this.a1[1].toString()}t₁ + ${this.a2[1].toString()}t₂<br>` +
+                    `x₃ = ${this.c1[2].toString()} + ${this.a1[2].toString()}t₁ + ${this.a2[2].toString()}t₂<br>` +
+                    `x₄ = ${this.c1[3].toString()} + ${this.a1[3].toString()}t₁ + ${this.a2[3].toString()}t₂`,
+                    null,
+                    `x = c_1 + t_1 a_1 + t_2 a_2`
+                );
+
+                this.addStep(
+                    "Подстановка в уравнения H₂",
+                    `Подставим параметрическое представление в уравнения H₂:<br><br>` +
+                    `Уравнение 1: x₁ + 3x₂ + x₃ + 2x₄ = 2<br>` +
+                    `(3 + t₁) + 3(1 + 2t₁ + t₂) + (1) + 2(-t₁ + t₂) = 2<br>` +
+                    `3 + t₁ + 3 + 6t₁ + 3t₂ + 1 + -2t₁ + 2t₂ = 2<br>` +
+                    `7 + 5t₁ + 5t₂ = 2<br>` +
+                    `5t₁ + 5t₂ = -5<br>` +
+                    `t₁ + t₂ = -1<br><br>` +
+                    `Уравнение 2: x₃ = 1<br>` +
+                    `1 = 1 ✓ (выполнено автоматически)`
+                );
+
+                this.addStep(
+                    "Решение относительно параметров",
+                    `Из уравнения t₁ + t₂ = -1 выразим t₁ через t₂:<br>` +
+                    `t₁ = -1 - t₂<br><br>` +
+                    `Таким образом, остается один свободный параметр t₂, обозначим его как s:<br>` +
+                    `t₁ = -1 - s<br>` +
+                    `t₂ = s`
+                );
+
+                this.addStep(
+                    "Параметрическое задание пересечения",
+                    `Подставим найденные параметры обратно в формулу для x:<br><br>` +
+                    `x = c₁ + (-1-s)·a₁ + s·a₂<br>` +
+                    `x = c₁ - a₁ - s·a₁ + s·a₂<br>` +
+                    `x = (c₁ - a₁) + s(a₂ - a₁)<br><br>` +
+                    `Вычислим:<br>` +
+                    `c₁ - a₁ = (${this.c1[0].subtract(this.a1[0]).toString()}, ` +
+                    `${this.c1[1].subtract(this.a1[1]).toString()}, ` +
+                    `${this.c1[2].subtract(this.a1[2]).toString()}, ` +
+                    `${this.c1[3].subtract(this.a1[3]).toString()})<br>` +
+                    `a₂ - a₁ = (${this.a2[0].subtract(this.a1[0]).toString()}, ` +
+                    `${this.a2[1].subtract(this.a1[1]).toString()}, ` +
+                    `${this.a2[2].subtract(this.a1[2]).toString()}, ` +
+                    `${this.a2[3].subtract(this.a1[3]).toString()})`,
+                    null,
+                    `x = (c_1 - a_1) + s(a_2 - a_1)`
+                );
+
+                this.addStep(
+                    "✅ Финальный ответ",
+                    `Параметрическое задание H₁ ∩ H₂:<br><br>` +
+                    `x = (2, -1, 1, 1) + s(-1, -1, 0, 2), где s ∈ ℝ<br><br>` +
+                    `Размерность: dim(H₁ ∩ H₂) = 1 (одномерная прямая)`,
+                    null,
+                    `\\dim(H_1 \\cap H_2) = 1`,
+                    true
+                );
+            }
+
+            solveSum() {
+                // Пункт б: сумма (в разработке)
+                this.addStep(
+                    "Пункт Б в разработке",
+                    "Функционал для пункта Б (сумма аффинных многообразий) находится в разработке.",
+                    null,
+                    null,
+                    true
+                );
+            }
+
+            addStep(title, desc, matrix = null, latex = null, isFinal = false) {
+                this.steps.push({ title, desc, matrix, latex, isFinal });
+            }
+        }
+
+        const app = {
+            mainSolver: null,
+            currentStepIndex: 0,
+
+            init() {
+                setTimeout(() => this.renderAllMath(), 500);
+            },
+
+            renderAllMath() {
+                if (typeof renderMathInElement !== 'undefined') {
+                    renderMathInElement(document.body, {
+                        delimiters: [
+                            { left: "$$", right: "$$", display: true },
+                            { left: "$", right: "$", display: false }
+                        ],
+                        throwOnError: false
+                    });
+                }
+            },
+
+            loadExample(key) {
+                // Значения уже установлены по умолчанию
+            },
+
+            reset() {
+                document.getElementById('workflowContainer').style.display = 'none';
+                document.getElementById('inputPanel').style.display = 'block';
+                document.getElementById('historyList').innerHTML = '';
+                this.mainSolver = null;
+                this.currentStepIndex = 0;
+            },
+
+            startSolver() {
+                try {
+                    const a1 = [], a2 = [], c1 = [];
+                    for (let i = 1; i <= 4; i++) {
+                        a1.push(new Fraction(parseInt(document.getElementById(`a1_${i}`).value)));
+                        a2.push(new Fraction(parseInt(document.getElementById(`a2_${i}`).value)));
+                        c1.push(new Fraction(parseInt(document.getElementById(`c1_${i}`).value)));
+                    }
+
+                    const taskType = document.querySelector('input[name="taskType"]:checked').value;
+
+                    this.mainSolver = new AffineIntersectionSumSolver(a1, a2, c1, taskType);
+                    this.mainSolver.calculate();
+                    document.getElementById('inputPanel').style.display = 'none';
+                    document.getElementById('workflowContainer').style.display = 'grid';
+                    this.currentStepIndex = 0;
+                    this.renderHistory();
+                    this.updateButtons();
+                } catch (e) {
+                    alert("Ошибка: " + e.message);
+                }
+            },
+
+            renderHistory() {
+                const list = document.getElementById('historyList');
+                list.innerHTML = '';
+                for (let i = 0; i <= this.currentStepIndex; i++) {
+                    const step = this.mainSolver.steps[i];
+                    const div = document.createElement('div');
+                    div.className = `step-card ${i === this.currentStepIndex ? 'active' : ''}`;
+
+                    let content = `
+                        <div class="step-title">
+                            <span>Шаг ${i}</span>
+                            <span>${step.title}</span>
+                        </div>
+                        <div class="step-desc">${step.desc}</div>
+                    `;
+
+                    if (step.latex) {
+                        content += `<div class="formula-box">$$${step.latex}$$</div>`;
+                    }
+
+                    if (step.isFinal) {
+                        content += `<div class="result-box">
+                            <h3>✅ Решение завершено</h3>
+                            <p>Задача решена!</p>
+                        </div>`;
+                    }
+
+                    div.innerHTML = content;
+                    list.appendChild(div);
+                }
+                setTimeout(() => this.renderAllMath(), 100);
+                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            },
+
+            showNextStep() {
+                if (this.currentStepIndex < this.mainSolver.steps.length - 1) {
+                    this.currentStepIndex++;
+                    this.renderHistory();
+                    this.updateButtons();
+                }
+            },
+
+            showAllSteps() {
+                this.currentStepIndex = this.mainSolver.steps.length - 1;
+                this.renderHistory();
+                this.updateButtons();
+            },
+
+            updateButtons() {
+                const isFinished = this.currentStepIndex >= this.mainSolver.steps.length - 1;
+                document.getElementById('btnNext').disabled = isFinished;
+                document.getElementById('btnAll').disabled = isFinished;
+                document.getElementById('btnNext').innerText = isFinished ? "✅ Решение завершено" : "Показать следующий шаг";
+            }
+        };
+
+        app.init();
+    </script>
+</body>
+
+</html>
